@@ -17,6 +17,7 @@ pub struct RenameItem {
     pub conflict_error: Option<String>,
 }
 
+#[allow(dead_code)]
 #[derive(Debug, Clone)]
 pub struct RenamePlan {
     pub items: Vec<RenameItem>,
@@ -149,6 +150,7 @@ pub fn plan_directory_rename(
     })
 }
 
+#[allow(dead_code)]
 pub fn print_preview(plan: &RenamePlan, max_display: usize) {
     println!("\n{}", "=== RENAMING PREVIEW ===".bold().cyan());
     let changed_items: Vec<&RenameItem> = plan.items.iter().filter(|i| i.is_changed).collect();
@@ -261,6 +263,7 @@ pub fn execute_directory_rename(plan: &RenamePlan) -> Result<usize> {
     Ok(success_count)
 }
 
+#[allow(dead_code)]
 fn truncate_str(s: &str, max_len: usize) -> String {
     if s.len() > max_len {
         format!("{}...", &s[..max_len - 3])

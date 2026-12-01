@@ -1,122 +1,53 @@
-# 🏷️ Name Changer
+# Name Changer
 
-> **A blazing-fast, safe, and portable Bulk File & ZIP Archive Renamer for Windows and CLI.**  
-> Built with native Rust. Zero dependencies. ~2.3 MB standalone executable.
-
----
-
-## ✨ Features
-
-- ⚡ **Instant & Lightweight**: Single native `.exe` binary (~2.3 MB) that starts up in 5 milliseconds. No Python, .NET, or runtime installation required.
-- 📦 **Direct ZIP Archive Renaming**: Rename files **inside `.zip` archives** directly without having to extract, rename, and re-compress manually.
-- 🧙 **Interactive Wizard Mode**: Double-click `name_changer.exe` in Windows Explorer or run without arguments to get a guided interactive prompt.
-- 💻 **Full CLI Support**: Automate batch renaming in scripts, terminal, or scheduled jobs with clean flags.
-- 🔍 **Find & Replace / Regex**: Replace words, patterns, or remove tags (e.g. `[1080p]`, `(copy)`). Supports case-insensitive matching and Regular Expressions.
-- 🔢 **Sequential Numbering**: Auto-number files with customizable zero-padding (e.g., `img_001.png`, `img_002.png`).
-- 🔤 **Case Conversions**: Easily convert filenames to `lowercase`, `UPPERCASE`, `Title Case`, `snake_case`, or `kebab-case`.
-- 🧹 **Sanitize & Clean**: Automatically replace spaces and problematic symbols with clean underscores or dashes.
-- 🎯 **Extension Filtering**: Target only specific extensions (e.g. `--filter-ext "jpg,png"`).
-- 🛡️ **Safe Dry-Run & Conflict Detection**: Preview all planned changes side-by-side (Old Name $\rightarrow$ New Name) before touching a single byte on disk. Detects and blocks collisions.
+> **A blazing-fast, zero-CMD Windows System Tray + Shortcut + Right-Click + CLI Bulk File & ZIP Renamer.**  
+> Built with native Rust and Win32 APIs. Zero external dependencies.
 
 ---
 
-## 🚀 Quick Start
+## ✨ Built-In Windows Features (`NameChanger.exe`)
 
-### 1. Interactive Mode (No commands needed)
-Simply **double-click** `name_changer.exe` or run:
-```bash
-name_changer.exe
-```
-The wizard will guide you through:
-1. Entering or dragging-and-dropping a folder or `.zip` file.
-2. Selecting which operations to apply (Find & Replace, Prefix/Suffix, Numbering, etc.).
-3. Viewing a colored live preview table.
-4. Confirming before applying changes.
-
----
-
-### 2. Command Line (CLI) Examples
-
-#### 📁 Folders & Directories
-
-- **⚡ Quick Rename (Replace All & Number):**
-  ```bash
-  # Names every file Vacation_001.jpg, Vacation_002.jpg...
-  name_changer.exe "D:\photos" --new-name "Vacation" --number 1
-
-  # Inside a ZIP: renames files to Episode_001, Episode_002... AND renames the zip file to 'Season1.zip'
-  name_changer.exe "D:\pack.zip" --new-name "Episode" --number 1 --rename-zip "Season1"
-  ```
-
-- **Find & Replace text:**
-  ```bash
-  name_changer.exe "D:\photos" --find "IMG_" --replace "Vacation_"
-  ```
-
-- **Remove unwanted text (leave replace empty to delete):**
-  ```bash
-  name_changer.exe "D:\downloads" --find " (raw)"
-  ```
-
-- **Add Prefix & Suffix:**
-  ```bash
-  name_changer.exe "D:\documents" --prefix "ProjectA_" --suffix "_v1"
-  ```
-
-- **Sequential Numbering (001, 002...):**
-  ```bash
-  name_changer.exe "D:\wallpapers" --prefix "Wall_" --number 1 --pad 3
-  ```
-
-- **Sanitize filenames (replace spaces & weird symbols):**
-  ```bash
-  name_changer.exe "D:\music" --clean --case lower
-  ```
-
-- **Target specific file types only:**
-  ```bash
-  name_changer.exe "D:\assets" --filter-ext "png,jpg" --prefix "web_"
-  ```
-
-- **Recursive subfolder processing:**
-  ```bash
-  name_changer.exe "D:\nested_folder" --recursive --case lower
-  ```
-
-- **Dry-run preview (safe test without touching files):**
-  ```bash
-  name_changer.exe "D:\photos" --find "temp" --replace "final" --dry-run
-  ```
-
-- **Force apply without confirmation prompt (for scripts):**
-  ```bash
-  name_changer.exe "D:\photos" --clean -y
-  ```
+- **No CMD Window**: Runs natively as a clean Windows Setup GUI & silent System Tray app (`windows_subsystem = "windows"`).
+- **One-Time Setup / Install**: Enter your default target name once during setup (e.g. `Pintu_chaudhary_06_DS_sem5`).
+- **Instant Shortcut Key (`Alt + Shift` by default)**:
+  - Click **or hover over** any `.zip` file (or folder) in Windows File Explorer or on the Desktop.
+  - Press **`Alt + Shift`** (or choose `Alt+Shift+R`, `Ctrl+Shift+R`, `Ctrl+Alt+N` in Settings).
+  - Instantly renames the `.zip` file itself, all inner folders (optional clean single-folder flatten), and every file inside it (preserving file extensions like `.twb`, `.xlsx`, `.pdf`, `.jpg`) — and shows a clean Windows notification!
+- **Windows Right-Click Context Menu**: Adds **"Rename to `<Name>` (Name Changer)"** directly to `.zip` files and folders.
+- **Drag & Drop Support**: Drag any `.zip` file onto `NameChanger.exe` to rename it immediately using your saved settings.
+- **Auto-Start with Windows**: Optional silent startup in System Tray (next to the clock).
+- **Safe & Collision-Free**: Auto-disambiguates duplicate names and notifies File Explorer to refresh immediately.
 
 ---
 
-#### 📦 Direct ZIP Archive Renaming
+## 💻 CLI Tool (`name_changer_cli.exe`)
 
-Rename entries directly inside a `.zip` archive in place:
+For terminal users, scripts, and batch automation:
 
-```bash
-# Clean up file names and add numbering inside a zip
-name_changer.exe "D:\assets.zip" --clean --number 1
+### Quick Examples
 
-# Find & replace text in filenames inside a zip
-name_changer.exe "D:\archive.zip" --find "draft" --replace "final"
+```powershell
+# Rename everything inside a ZIP (flattening nested folders) + rename the ZIP itself
+name_changer_cli.exe "D:\pack.zip" --new-name "Pintu_chaudhary_06_DS_sem5" --flatten --rename-zip "Pintu_chaudhary_06_DS_sem5" -y
 
-# Preview changes inside a zip without modifying it
-name_changer.exe "D:\archive.zip" --prefix "backup_" --dry-run
+# Find & Replace text in a folder (dry-run preview first)
+name_changer_cli.exe "D:\photos" --find "IMG_" --replace "Vacation_" --dry-run
+
+# Add Prefix, Suffix, and Sequential Numbering
+name_changer_cli.exe "D:\wallpapers" --prefix "Wall_" --number 1 --pad 3 -y
+
+# Sanitize filenames (replace spaces/symbols) & lowercase
+name_changer_cli.exe "D:\music" --clean --case lower -y
 ```
 
----
-
-## 🛠️ CLI Options Reference
+### CLI Options Reference
 
 | Flag | Description |
 | :--- | :--- |
 | `[TARGET]` or `-t, --target <PATH>` | Target directory or `.zip` file |
+| `-N, --new-name <NAME>` | Replace entire filename base with `NAME` |
+| `--rename-zip <ZIP_NAME>` | Also rename the `.zip` file itself |
+| `--flatten` | Flatten nested folders inside ZIP into 1 clean folder |
 | `-f, --find <SEARCH>` | Text or regex to find in filenames |
 | `-r, --replace <TEXT>` | Replacement text (omit to delete match) |
 | `--regex` | Treat search string as a regular expression |
@@ -133,27 +64,21 @@ name_changer.exe "D:\archive.zip" --prefix "backup_" --dry-run
 | `-R, --recursive` | Include subdirectories recursively |
 | `-d, --dry-run` | Preview changes without modifying files |
 | `-y, --yes` | Apply immediately without confirmation |
-| `-i, --interactive` | Force launch interactive wizard |
+| `-i, --interactive` | Launch interactive CLI wizard |
 
 ---
 
-## 📦 Building from Source
-
-To compile the standalone release `.exe` yourself:
+## 🛠️ Building from Source
 
 ```bash
-# Clone repository
-git clone https://github.com/yourusername/name_changer.git
-cd name_changer
-
-# Build optimized binary
+git clone https://github.com/pintudevv/name.git
+cd name
 cargo build --release
 ```
 
-The resulting binary will be located at:
-```
-target/release/name_changer.exe
-```
+Outputs:
+- `target/release/NameChanger.exe` (Windows GUI, Tray, Shortcut, Context Menu)
+- `target/release/name_changer_cli.exe` (CLI & Interactive Terminal Tool)
 
 ---
 

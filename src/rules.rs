@@ -1,5 +1,6 @@
 use regex::Regex;
 
+#[allow(dead_code)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CaseMode {
     Lower,
@@ -10,6 +11,7 @@ pub enum CaseMode {
 }
 
 impl CaseMode {
+    #[allow(dead_code)]
     pub fn from_str(s: &str) -> Option<Self> {
         match s.to_lowercase().as_str() {
             "lower" | "lowercase" => Some(Self::Lower),
@@ -43,6 +45,7 @@ pub struct RenameRules {
 }
 
 impl RenameRules {
+    #[allow(dead_code)]
     pub fn is_empty(&self) -> bool {
         self.replace_name.is_none()
             && self.find.is_none()

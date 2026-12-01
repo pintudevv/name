@@ -12,6 +12,7 @@ use crate::rules::RenameRules;
 #[derive(Debug, Clone)]
 #[allow(dead_code)]
 pub struct ZipRenameItem {
+    pub archive_index: usize,
     pub original_entry_name: String,
     pub original_file_name: String,
     pub new_entry_name: String,
@@ -70,6 +71,7 @@ pub fn plan_zip_rename(zip_path: &Path, rules: &RenameRules) -> Result<ZipRename
 
             let is_changed = new_dir_name != entry_name;
             items.push(ZipRenameItem {
+                archive_index: i,
                 original_entry_name: entry_name.clone(),
                 original_file_name: entry_name.clone(),
                 new_entry_name: new_dir_name,
@@ -107,6 +109,7 @@ pub fn plan_zip_rename(zip_path: &Path, rules: &RenameRules) -> Result<ZipRename
             let new_entry_name = format!("{}{}", new_dir_prefix, file_name);
             let is_changed = new_entry_name != entry_name;
             items.push(ZipRenameItem {
+                archive_index: i,
                 original_entry_name: entry_name,
                 original_file_name: file_name.clone(),
                 new_entry_name,
@@ -122,6 +125,7 @@ pub fn plan_zip_rename(zip_path: &Path, rules: &RenameRules) -> Result<ZipRename
             Ok(name) => name,
             Err(e) => {
                 items.push(ZipRenameItem {
+                    archive_index: i,
                     original_entry_name: entry_name.clone(),
                     original_file_name: file_name.clone(),
                     new_entry_name: entry_name,
@@ -153,6 +157,7 @@ pub fn plan_zip_rename(zip_path: &Path, rules: &RenameRules) -> Result<ZipRename
         let is_changed = candidate_entry_name != entry_name;
 
         items.push(ZipRenameItem {
+            archive_index: i,
             original_entry_name: entry_name,
             original_file_name: file_name,
             new_entry_name: candidate_entry_name,
@@ -272,8 +277,8 @@ pub fn execute_zip_rename(plan: &ZipRenamePlan, output_path: Option<&Path>) -> R
     let mut renamed_count = 0;
     let mut buffer = Vec::new();
 
-    for (idx, item) in plan.items.iter().enumerate() {
-        let mut entry = archive.by_index(idx)?;
+    for item in &plan.items {
+        let mut entry = archive.by_index(item.archive_index)?;
         let mut options = SimpleFileOptions::default()
             .compression_method(entry.compression());
 
@@ -327,5 +332,104 @@ fn truncate_str(s: &str, max_len: usize) -> String {
         format!("{}...", &s[..max_len - 3])
     } else {
         s.to_string()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::TempDir;
+
+    fn create_nested_test_zip(path: &Path) {
+        let f = File::create(path).unwrap();
+        let mut w = ZipWriter::new(f);
+        let opts = SimpleFileOptions::default();
+        w.add_directory("outer_old/", opts).unwrap();
+        w.add_directory("outer_old/inner_old/", opts).unwrap();
+        w.start_file("outer_old/inner_old/alpha.twb", opts).unwrap();
+        w.write_all(b"twb-payload").unwrap();
+        w.start_file("outer_old/inner_old/beta.xlsx", opts).unwrap();
+        w.write_all(b"xlsx-payload").unwrap();
+        w.finish().unwrap();
+    }
+
+    #[test]
+    fn test_zip_flatten_preserves_contents_and_archive_indices() {
+        let tmp = TempDir::new().unwrap();
+        let zip_path = tmp.path().join("old.zip");
+        let out_path = tmp.path().join("TargetName.zip");
+        create_nested_test_zip(&zip_path);
+
+        let rules = RenameRules {
+            replace_name: Some("TargetName".to_string()),
+            rename_zip_folders: true,
+            flatten_zip_folders: true,
+            ..Default::default()
+        };
+
+        let plan = plan_zip_rename(&zip_path, &rules).unwrap();
+        assert_eq!(plan.error_count, 0);
+        let renamed = execute_zip_rename(&plan, Some(&out_path)).unwrap();
+        assert_eq!(renamed, 2);
+        assert!(!zip_path.exists());
+        assert!(out_path.exists());
+
+        let f = File::open(&out_path).unwrap();
+        let mut archive = ZipArchive::new(f).unwrap();
+        assert_eq!(archive.len(), 3);
+
+        let mut names = Vec::new();
+        let mut contents = Vec::new();
+        for i in 0..archive.len() {
+            let mut e = archive.by_index(i).unwrap();
+            names.push(e.name().to_string());
+            if !e.is_dir() {
+                let mut s = String::new();
+                e.read_to_string(&mut s).unwrap();
+                contents.push(s);
+            }
+        }
+        assert_eq!(
+            names,
+            vec![
+                "TargetName/",
+                "TargetName/TargetName.twb",
+                "TargetName/TargetName.xlsx"
+            ]
+        );
+        assert_eq!(contents, vec!["twb-payload", "xlsx-payload"]);
+    }
+
+    #[test]
+    fn test_zip_multilayer_rename() {
+        let tmp = TempDir::new().unwrap();
+        let zip_path = tmp.path().join("old.zip");
+        create_nested_test_zip(&zip_path);
+
+        let rules = RenameRules {
+            replace_name: Some("NewLayer".to_string()),
+            rename_zip_folders: true,
+            flatten_zip_folders: false,
+            ..Default::default()
+        };
+
+        let plan = plan_zip_rename(&zip_path, &rules).unwrap();
+        let renamed = execute_zip_rename(&plan, None).unwrap();
+        assert_eq!(renamed, 2);
+
+        let f = File::open(&zip_path).unwrap();
+        let mut archive = ZipArchive::new(f).unwrap();
+        let names: Vec<String> = (0..archive.len())
+            .map(|i| archive.by_index(i).unwrap().name().to_string())
+            .collect();
+        assert_eq!(
+            names,
+            vec![
+                "NewLayer/",
+                "NewLayer/NewLayer/",
+                "NewLayer/NewLayer/NewLayer.twb",
+                "NewLayer/NewLayer/NewLayer.xlsx"
+            ]
+        );
     }
 }

@@ -26,6 +26,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
         with:
-          files: target/release/name_changer.exe
+          files: |
+            target/release/NameChanger.exe
+            target/release/name_changer_cli.exe
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
