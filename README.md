@@ -9,9 +9,9 @@
 
 - **No CMD Window**: Runs natively as a clean Windows Setup GUI & silent System Tray app (`windows_subsystem = "windows"`).
 - **One-Time Setup / Install**: Enter your default target name once during setup (e.g. `Pintu_chaudhary_06_DS_sem5`).
-- **Instant Shortcut Key (`Alt + Shift` by default)**:
+- **Instant Shortcut Key (`Ctrl + Shift` by default)**:
   - Click **or hover over** any `.zip` file (or folder) in Windows File Explorer or on the Desktop.
-  - Press **`Alt + Shift`** (or choose `Alt+Shift+R`, `Ctrl+Shift+R`, `Ctrl+Alt+N` in Settings).
+  - Press **`Ctrl + Shift`** (or choose `Ctrl+Shift+R`, `Alt+Shift+R`, `Ctrl+Alt+N` in Settings).
   - Instantly renames the `.zip` file itself, all inner folders (optional clean single-folder flatten), and every file inside it (preserving file extensions like `.twb`, `.xlsx`, `.pdf`, `.jpg`) — and shows a clean Windows notification!
 - **Windows Right-Click Context Menu**: Adds **"Rename to `<Name>` (Name Changer)"** directly to `.zip` files and folders.
 - **Drag & Drop Support**: Drag any `.zip` file onto `NameChanger.exe` to rename it immediately using your saved settings.

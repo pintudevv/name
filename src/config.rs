@@ -7,33 +7,34 @@ use crate::rules::RenameRules;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum HotkeyPreset {
-    AltShift,
-    AltShiftR,
+    #[serde(alias = "AltShift")]
+    CtrlShift,
     CtrlShiftR,
+    AltShiftR,
     CtrlAltN,
 }
 
 impl Default for HotkeyPreset {
     fn default() -> Self {
-        Self::AltShift
+        Self::CtrlShift
     }
 }
 
 impl HotkeyPreset {
     pub fn label(&self) -> &'static str {
         match self {
-            Self::AltShift => "Alt + Shift (Tap)",
-            Self::AltShiftR => "Alt + Shift + R",
+            Self::CtrlShift => "Ctrl + Shift (Tap)",
             Self::CtrlShiftR => "Ctrl + Shift + R",
+            Self::AltShiftR => "Alt + Shift + R",
             Self::CtrlAltN => "Ctrl + Alt + N",
         }
     }
 
     pub fn all() -> &'static [HotkeyPreset] {
         &[
-            Self::AltShift,
-            Self::AltShiftR,
+            Self::CtrlShift,
             Self::CtrlShiftR,
+            Self::AltShiftR,
             Self::CtrlAltN,
         ]
     }
@@ -60,7 +61,7 @@ impl Default for AppConfig {
     fn default() -> Self {
         Self {
             saved_name: String::new(),
-            hotkey: HotkeyPreset::AltShift,
+            hotkey: HotkeyPreset::CtrlShift,
             rename_outer_zip: true,
             rename_zip_folders: true,
             flatten_zip_folders: true,
@@ -137,5 +138,17 @@ impl AppConfig {
             number_prefix: Some("_".to_string()),
             ..Default::default()
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_legacy_alt_shift_deserializes_to_ctrl_shift() {
+        let json = r#"{"saved_name":"demo","hotkey":"AltShift"}"#;
+        let cfg: AppConfig = serde_json::from_str(json).unwrap();
+        assert_eq!(cfg.hotkey, HotkeyPreset::CtrlShift);
     }
 }

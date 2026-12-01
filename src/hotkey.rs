@@ -3,7 +3,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     RegisterHotKey, UnregisterHotKey, HOT_KEY_MODIFIERS, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT,
-    MOD_SHIFT, VK_LMENU, VK_LSHIFT, VK_MENU, VK_N, VK_R, VK_RMENU, VK_RSHIFT, VK_SHIFT,
+    MOD_SHIFT, VK_CONTROL, VK_LCONTROL, VK_LSHIFT, VK_N, VK_R, VK_RCONTROL, VK_RSHIFT, VK_SHIFT,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, PostMessageW, SetWindowsHookExW, UnhookWindowsHookEx, HHOOK, KBDLLHOOKSTRUCT,
@@ -17,7 +17,7 @@ pub const HOTKEY_ID: i32 = 1;
 
 static TARGET_HWND: AtomicIsize = AtomicIsize::new(0);
 static HOOK_ENABLED: AtomicBool = AtomicBool::new(false);
-static ALT_DOWN: AtomicBool = AtomicBool::new(false);
+static CTRL_DOWN: AtomicBool = AtomicBool::new(false);
 static SHIFT_DOWN: AtomicBool = AtomicBool::new(false);
 static OTHER_KEY_PRESSED: AtomicBool = AtomicBool::new(false);
 static CHORD_ARMED: AtomicBool = AtomicBool::new(false);
@@ -30,8 +30,8 @@ fn now_ms() -> u64 {
         .as_millis() as u64
 }
 
-fn is_alt_vk(vk: u16) -> bool {
-    vk == VK_MENU.0 || vk == VK_LMENU.0 || vk == VK_RMENU.0
+fn is_ctrl_vk(vk: u16) -> bool {
+    vk == VK_CONTROL.0 || vk == VK_LCONTROL.0 || vk == VK_RCONTROL.0
 }
 
 fn is_shift_vk(vk: u16) -> bool {
@@ -48,23 +48,23 @@ unsafe extern "system" fn ll_keyboard_proc(code: i32, wparam: WPARAM, lparam: LP
         let is_up = msg == WM_KEYUP || msg == WM_SYSKEYUP;
 
         if is_down {
-            if is_alt_vk(vk) {
-                ALT_DOWN.store(true, Ordering::Relaxed);
+            if is_ctrl_vk(vk) {
+                CTRL_DOWN.store(true, Ordering::Relaxed);
                 if SHIFT_DOWN.load(Ordering::Relaxed) && !OTHER_KEY_PRESSED.load(Ordering::Relaxed) {
                     CHORD_ARMED.store(true, Ordering::Relaxed);
                 }
             } else if is_shift_vk(vk) {
                 SHIFT_DOWN.store(true, Ordering::Relaxed);
-                if ALT_DOWN.load(Ordering::Relaxed) && !OTHER_KEY_PRESSED.load(Ordering::Relaxed) {
+                if CTRL_DOWN.load(Ordering::Relaxed) && !OTHER_KEY_PRESSED.load(Ordering::Relaxed) {
                     CHORD_ARMED.store(true, Ordering::Relaxed);
                 }
             } else {
-                // Any non-Alt/non-Shift key invalidates the pure Alt+Shift tap chord
+                // Any non-Ctrl/non-Shift key invalidates the pure Ctrl+Shift tap chord
                 OTHER_KEY_PRESSED.store(true, Ordering::Relaxed);
                 CHORD_ARMED.store(false, Ordering::Relaxed);
             }
         } else if is_up {
-            if is_alt_vk(vk) || is_shift_vk(vk) {
+            if is_ctrl_vk(vk) || is_shift_vk(vk) {
                 if CHORD_ARMED.swap(false, Ordering::Relaxed)
                     && !OTHER_KEY_PRESSED.load(Ordering::Relaxed)
                 {
@@ -83,12 +83,12 @@ unsafe extern "system" fn ll_keyboard_proc(code: i32, wparam: WPARAM, lparam: LP
                         }
                     }
                 }
-                if is_alt_vk(vk) {
-                    ALT_DOWN.store(false, Ordering::Relaxed);
+                if is_ctrl_vk(vk) {
+                    CTRL_DOWN.store(false, Ordering::Relaxed);
                 } else {
                     SHIFT_DOWN.store(false, Ordering::Relaxed);
                 }
-                if !ALT_DOWN.load(Ordering::Relaxed) && !SHIFT_DOWN.load(Ordering::Relaxed) {
+                if !CTRL_DOWN.load(Ordering::Relaxed) && !SHIFT_DOWN.load(Ordering::Relaxed) {
                     OTHER_KEY_PRESSED.store(false, Ordering::Relaxed);
                 }
             }
@@ -121,8 +121,8 @@ impl HotkeyManager {
         }
 
         match preset {
-            HotkeyPreset::AltShift => {
-                ALT_DOWN.store(false, Ordering::Relaxed);
+            HotkeyPreset::CtrlShift => {
+                CTRL_DOWN.store(false, Ordering::Relaxed);
                 SHIFT_DOWN.store(false, Ordering::Relaxed);
                 OTHER_KEY_PRESSED.store(false, Ordering::Relaxed);
                 CHORD_ARMED.store(false, Ordering::Relaxed);

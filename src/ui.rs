@@ -695,12 +695,13 @@ unsafe extern "system" fn settings_wnd_proc(
                                 .eq_ignore_ascii_case(&installed_exe.to_string_lossy());
 
                             if !same_exe {
-                                // Hand off seamlessly to the installed background tray instance!
+                                // Destroy current window cleanly BEFORE spawning the installed tray instance
+                                // so FindWindowW in the new process does not see our closing tray window.
+                                let tray_hwnd = state_rc.borrow().tray_hwnd;
+                                let _ = DestroyWindow(tray_hwnd);
                                 let _ = std::process::Command::new(&installed_exe)
                                     .arg("--tray-installed")
                                     .spawn();
-                                let tray_hwnd = state_rc.borrow().tray_hwnd;
-                                let _ = PostMessageW(tray_hwnd, WM_CLOSE, WPARAM(0), LPARAM(0));
                             } else {
                                 let _ = ShowWindow(hwnd, SW_HIDE);
                                 let st = state_rc.borrow();
@@ -939,8 +940,8 @@ fn handle_hotkey_rename(state_rc: &SharedState) {
         return;
     }
 
-    // Only act when user is in Windows File Explorer or Desktop so Alt+Shift in other apps is undisturbed!
-    if !is_explorer_or_desktop_foreground() {
+    // Only act when user is in Windows File Explorer or Desktop (or hovering over one)
+    if !is_explorer_or_desktop_foreground() && (!cfg.hover_fallback || get_active_explorer_targets(true).is_empty()) {
         return;
     }
 
@@ -1051,6 +1052,10 @@ unsafe extern "system" fn tray_wnd_proc(
             LRESULT(0)
         }
         WM_CLOSE => {
+            let _ = DestroyWindow(hwnd);
+            LRESULT(0)
+        }
+        WM_DESTROY => {
             let mut nid = NOTIFYICONDATAW::default();
             nid.cbSize = std::mem::size_of::<NOTIFYICONDATAW>() as u32;
             nid.hWnd = hwnd;
@@ -1061,10 +1066,8 @@ unsafe extern "system" fn tray_wnd_proc(
             if !settings.0.is_null() {
                 let _ = DestroyWindow(settings);
             }
-            let _ = DestroyWindow(hwnd);
-            LRESULT(0)
-        }
-        WM_DESTROY => {
+            SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
+            let _ = Box::from_raw(raw_ptr as *mut SharedState);
             PostQuitMessage(0);
             LRESULT(0)
         }
